@@ -906,6 +906,38 @@ body, button, input, select, textarea { font-family:'Comic Relief','Trebuchet MS
 .avatar-option img { display:block; width:100%; aspect-ratio:1 / 1; height:auto; border-radius:50%; object-fit:contain; }
 /* Year 1: always clip avatar art inside a circular silhouette at every size. */
 .avatar-option img, .plate-avatar img, .manage-avatar img, .selected-initial img, .student .avatar img { border-radius:50%; }
+
+:root{--count-accent:#88b982;--count-pale:#edf8e9;--count-ink:#356a45;}
+
+/* Manage Students: discreet numeric sticker-history editor. */
+.modal:has(.sticker-count-editor){width:720px;max-width:calc(100% - 38px);max-height:calc(100% - 36px)}
+.modal .manage-student{grid-template-columns:42px minmax(60px,1fr) auto auto auto;gap:7px}
+.modal .manage-student button{white-space:nowrap;padding:7px 9px;font-size:14px;cursor:pointer}
+.modal .manage-student [data-edit-counts]{border:1.7px solid var(--count-accent,#a980d6);background:var(--count-pale,#f2eaff);color:var(--count-ink,#654794);font-weight:700}
+.sticker-count-editor .count-editor-head{display:flex;align-items:center;gap:13px;margin-bottom:12px}
+.sticker-count-editor .count-editor-head .manage-avatar{width:58px;height:58px;flex-shrink:0}
+.sticker-count-editor .count-editor-head h2{margin:0;line-height:1.05}
+.sticker-count-editor .count-editor-head p{margin:2px 0 0;font-size:18px;color:var(--count-ink,#5c4387)}
+.sticker-count-editor .count-term-tabs{display:flex;gap:8px;margin:12px 0}
+.sticker-count-editor .count-term-tabs button{flex:1;border:1.5px solid #d5ddeb;background:#f8f9fc;border-radius:13px;padding:10px 14px;font:19px 'Comic Relief','Nerko One','Trebuchet MS',sans-serif;cursor:pointer;color:#55677c}
+.sticker-count-editor .count-term-tabs button.active{color:var(--count-ink,#654794);border-color:var(--count-accent,#b39bd4);background:var(--count-pale,#f4edfc)}
+.sticker-count-editor .count-instruction{border-radius:12px;background:var(--count-pale,#f4edfc);padding:10px 12px;margin:10px 0!important;color:var(--count-ink,#654794)!important;font:15px/1.4 'Comic Relief','Nerko One','Trebuchet MS',sans-serif}
+.sticker-count-editor .count-table{border:1px solid #e1e5ed;border-radius:15px;overflow:hidden}
+.sticker-count-editor .count-heading,.sticker-count-editor .count-line{display:grid;grid-template-columns:minmax(0,1fr) 94px 94px;align-items:center;column-gap:14px;padding:8px 12px}
+.sticker-count-editor .count-heading{background:#f5f8fb;font-size:13px;color:#67788a;font-weight:700;text-align:center}
+.sticker-count-editor .count-heading span:first-child{text-align:left}
+.sticker-count-editor .count-line{border-top:1px solid #e8eaf1;min-height:57px}
+.sticker-count-editor .count-label{display:flex;align-items:center;gap:10px;font:18px 'Comic Relief','Nerko One','Trebuchet MS',sans-serif;min-width:0}
+.sticker-count-editor .count-label img{width:36px;height:36px;object-fit:contain;flex:0 0 36px}
+.sticker-count-editor input[type=number]{width:100%;height:42px;padding:5px 8px;text-align:center;border:1.7px solid #cedbe7;background:white;border-radius:11px;font:22px 'Comic Relief','Nerko One','Trebuchet MS',sans-serif;color:#364b65}
+.sticker-count-editor input[type=number]:focus{outline:3px solid var(--count-pale,#e8dafe);border-color:var(--count-accent,#ae92d2)}
+.sticker-count-editor .count-overview{display:flex;align-items:center;gap:10px;justify-content:space-between;flex-wrap:wrap;background:#f6f8fc;border-radius:12px;padding:12px 14px;margin-top:12px;font-size:16px}
+.sticker-count-editor .count-overview strong{font-size:23px;color:var(--count-ink,#67428e)}
+.sticker-count-editor .count-error{min-height:0;font-size:14px;color:#a93842;font-weight:700;margin:10px 0 0}
+.sticker-count-editor .count-error:empty{display:none}
+.sticker-count-editor .modal-actions{margin-top:14px}
+@media (max-width:600px){.modal .manage-student{grid-template-columns:36px minmax(60px,1fr) auto;gap:6px}.modal .manage-student [data-rename],.modal .manage-student [data-delete]{font-size:12px;padding:6px 4px}.sticker-count-editor .count-heading,.sticker-count-editor .count-line{grid-template-columns:minmax(0,1fr) 65px 65px;column-gap:6px;padding:8px}.sticker-count-editor .count-label{font-size:14px;gap:4px}.sticker-count-editor .count-label img{width:24px;height:24px;flex-basis:24px}.sticker-count-editor input[type=number]{height:38px;font-size:19px}}
+
 </style>
 </head>
 <body>
@@ -988,8 +1020,9 @@ const CATS=[
           for(const cat of CATS)clean[cat.id]=Math.max(0,Math.min(5,Math.trunc(Number(old[cat.id])||0)));
           if(Number(old.stars)>0)clean.legacyStars=Number(old.stars);
           if(Number(old.legacyStars)>0)clean.legacyStars=Number(old.legacyStars);
-          clean.bonus=Array.isArray(old.bonus)?old.bonus.filter(id=>CATS.some(c=>c.id===id)).slice(0,BONUS_TARGET):[];
-          if(CATS.some(c=>clean[c.id]!==5))clean.bonus=[];
+          // Extras are valid whenever their own category has five main stickers.
+          // Keep early extras on reload and when restoring an older backup.
+          clean.bonus=Array.isArray(old.bonus)?old.bonus.filter(id=>CATS.some(c=>c.id===id&&clean[id]===5)).slice(0,BONUS_TARGET):[];
           st.terms ||= {};
           st.terms[t]=clean;
         }
@@ -1006,7 +1039,7 @@ const CATS=[
   const bonusOf=(s,t)=>Array.isArray(s?.terms?.[t]?.bonus)?s.terms[t].bonus:[];
   const coreTotal=(s,t)=>CATS.reduce((n,c)=>n+count(s,t,c.id),0);
   const total=(s,t)=>coreTotal(s,t)+bonusOf(s,t).length;
-  const missionPhase=(s,t)=>coreTotal(s,t)<CORE_TARGET?'core':bonusOf(s,t).length<BONUS_TARGET?'bonus':'finished';
+  const missionFinished=(s,t)=>total(s,t)===MISSION_TARGET;
   const escapeHtml=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   function persist(){try{localStorage.setItem(STORAGE,JSON.stringify(state))}catch(e){if(!storageWarned){storageWarned=true;toast('Saving is unavailable in this preview. Use Save backup.')}}}
   function resize(){
@@ -1070,25 +1103,28 @@ const CATS=[
         <div class="slot-grid">${slots}</div><div class="row-count">${n}/5</div>${reward}</div>`;
     });
     html+='</div>';
-    const extra=bonusOf(s,state.term),unlocked=coreTotal(s,state.term)===CORE_TARGET,done=extra.length===BONUS_TARGET;
+    const extra=bonusOf(s,state.term),unlocked=CATS.some(c=>count(s,state.term,c.id)===5),done=missionFinished(s,state.term);
     const extraSlots=Array.from({length:BONUS_TARGET},(_,i)=>{
       const id=extra[i],cat=CATS.find(c=>c.id===id);
       return `<button id="slot-bonus-${i}" class="star-slot ${cat?'filled':''} ${highlight===`bonus-${i}`?'just-filled':''}" style="${cat?`--bonus-accent:${cat.color};`:''}" data-slot="bonus" data-i="${i}" ${cat?'':'disabled'} title="${cat?'Remove bonus '+cat.name+' sticker':'Bonus sticker '+(i+1)}" aria-label="${cat?'Earned '+cat.name+' bonus sticker '+(i+1):'Empty bonus sticker '+(i+1)}">${cat?`<img src="${cat.image}" alt=""/>`:''}</button>`;
     }).join('');
     const finalReward=done?`<button class="earned-card final-earned" data-card="stars" title="View Eager Beaver reward" aria-label="View Eager Beaver reward"><img src="${CARD_IMAGES.stars}" alt="Eager Beaver card"/></button>`:`<div class="locked-card star-locked" title="Earn 37 stickers to unlock Eager Beaver"><img src="${CARD_IMAGES.stars}" alt=""/></div>`;
-    html+=`<div class="bonus-row ${unlocked?'':'is-locked'}"><div class="bonus-title"><span class="star">★</span><div>Bonus<small>${unlocked?'12 more stickers':'After 25 stickers'}</small></div></div><div class="bonus-slots">${extraSlots}</div><div class="row-count">${extra.length}/12</div>${finalReward}</div>`;
+    html+=`<div class="bonus-row ${unlocked?'':'is-locked'}"><div class="bonus-title"><span class="star">★</span><div>Bonus<small>${unlocked?'12 extra stickers':'Complete a row of 5'}</small></div></div><div class="bonus-slots">${extraSlots}</div><div class="row-count">${extra.length}/12</div>${finalReward}</div>`;
     el('journal').innerHTML=html;
     el('journal').querySelectorAll('button[data-slot]:not(:disabled)').forEach(b=>b.onclick=()=>openRemoveSticker(b.dataset.slot,Number(b.dataset.i)));
     el('journal').querySelectorAll('[data-card]').forEach(b=>b.onclick=()=>showRewardCard(b.dataset.card,s,false));
     highlight=null;
   }
   function renderAwards(){
-    const s=currentStudent(),phase=s?missionPhase(s,state.term):'core';
-    const note=phase==='core'?'Choose an animal sticker to award':phase==='bonus'?'Choose any animal for a bonus sticker':'All 37 stickers earned!';
-    el('awardHint').textContent=note;
+    const s=currentStudent(),extras=s?bonusOf(s,state.term).length:0,finished=s?missionFinished(s,state.term):false;
+    el('awardHint').textContent=finished?'All 37 stickers earned!':'Choose a sticker to award';
     el('awardCards').innerHTML=CATS.map(c=>{
-      const reached=s&&count(s,state.term,c.id)===5,disabled=!s||busy||phase==='finished'||(phase==='core'&&reached);
-      return `<button class="award-card ${phase==='core'&&reached?'is-complete':''}" data-award="${c.id}" style="--accent:${c.color}" ${disabled?'disabled':''} title="${c.name}${phase==='core'?` (${s?count(s,state.term,c.id):0}/5)`:''}" aria-label="Award a ${c.name} sticker">
+      const n=s?count(s,state.term,c.id):0;
+      const reached=n===5;
+      // Once this category earns its card, additional stickers go straight
+      // to the bonus row, even while other categories remain unfinished.
+      const disabled=!s||busy||finished||(reached&&extras>=BONUS_TARGET);
+      return `<button class="award-card ${reached&&disabled?'is-complete':''}" data-award="${c.id}" style="--accent:${c.color}" ${disabled?'disabled':''} title="${c.name} (${n}/5${reached?`, bonus ${extras}/${BONUS_TARGET}`:''})" aria-label="Award a ${c.name} sticker">
       <img class="sticker-button-image" src="${BADGE_IMAGES[c.id]}" draggable="false" alt="${c.name}" /></button>`;
     }).join('');
     el('awardCards').querySelectorAll('[data-award]').forEach(b=>b.onclick=()=>award(b.dataset.award,b));
@@ -1120,12 +1156,12 @@ const CATS=[
       </div>`,()=>{el('modalSubmit').onclick=closeModal});
       return;
     }
-    const unlockedBonus=justUnlocked&&coreTotal(s,state.term)===CORE_TARGET;
+    const unlockedBonus=justUnlocked;
     const stars=Array.from({length:6},(_,i)=>`<span class="reward-sky-star" aria-hidden="true">${i%2===0?'✦':'★'}</span>`).join('');
     showModal(`<div class="reward-scene" style="--reward-tint:${c.color}">${stars}
         <div><div class="winner-name">${escapeHtml(s.name)}</div><h2 id="modalTitle">${escapeHtml(c.name)}!</h2></div>
         <div class="reward-card-wrap"><div class="reward-aura"></div><img class="big-reward-card" src="${CARD_IMAGES[catId]}" alt="${escapeHtml(c.name)} reward card"/></div>
-        ${unlockedBonus?'<div class="reward-unlock-note">12 bonus stickers unlocked!</div>':''}
+        ${unlockedBonus?`<div class="reward-unlock-note">Extra ${escapeHtml(c.name)} stickers unlocked!</div>`:''}
         <button type="button" class="reward-continue" id="modalSubmit">Continue</button>
       </div>`,()=>{el('modalSubmit').onclick=closeModal});
   }
@@ -1166,9 +1202,9 @@ const CATS=[
   async function award(catId,button){
     if(busy)return;
     const s=currentStudent(),c=CATS.find(x=>x.id===catId);if(!s||!c){toast('Choose a student first!');return}
-    const phase=missionPhase(s,state.term),n=count(s,state.term,catId),bonus=bonusOf(s,state.term);
-    if(phase==='finished'){toast(`${s.name} already completed all 37 stickers this term!`);return}
-    if(phase==='core'&&n>=5){toast(`${c.name} card already earned. Complete the other rows first!`);return}
+    const n=count(s,state.term,catId),bonus=bonusOf(s,state.term),phase=n<5?'core':'bonus';
+    if(missionFinished(s,state.term)){toast(`${s.name} already completed all 37 stickers this term!`);return}
+    if(phase==='bonus'&&bonus.length>=BONUS_TARGET){toast('All 12 bonus spaces are full. Keep collecting stickers in the unfinished rows!');return}
     button.classList.add('awarding');
     const nextIndex=phase==='core'?n:bonus.length;
     busy=true;el('awardCards').querySelectorAll('button').forEach(b=>b.disabled=true);el('undoBtn').disabled=true;
@@ -1187,8 +1223,12 @@ const CATS=[
     state.actions.push({id:uid(),classId:state.activeClassId,studentId:s.id,term:state.term,catId,kind:phase,delta:1,index:nextIndex});state.actions=state.actions.slice(-80);
     highlight=`${phase==='core'?catId:'bonus'}-${nextIndex}`;busy=false;persist();render();
     const filled=el(`slot-${phase==='core'?catId:'bonus'}-${nextIndex}`);if(filled)burst(filled);chime();
-    if(phase==='core'&&n+1===5){await celebrateCategoryRow(catId,coreTotal(s,state.term)===CORE_TARGET);showRewardCard(catId,s,true);}
-    else if(total(s,state.term)===MISSION_TARGET){await celebrateFinalMilestone();showRewardCard('stars',s,true);}
+    if(phase==='core'&&n+1===5){
+      await celebrateCategoryRow(catId,CATS.filter(c=>count(s,state.term,c.id)===5).length===1);
+      // With early bonuses, the 37th sticker may also be a 5th core sticker.
+      if(missionFinished(s,state.term)){await celebrateFinalMilestone();showRewardCard('stars',s,true)}
+      else showRewardCard(catId,s,true);
+    }else if(missionFinished(s,state.term)){await celebrateFinalMilestone();showRewardCard('stars',s,true);}
     else toast(phase==='core'?`${c.name} awarded! ${n+1}/5 towards its card. ✨`:`Bonus sticker ${bonusOf(s,state.term).length}/${BONUS_TARGET} awarded to ${s.name}! ✨`);
   }
   function removeAward(catId,index,student=currentStudent(),t=state.term,cl=currentClass()){
@@ -1199,7 +1239,7 @@ const CATS=[
       const removedId=data.bonus.splice(index,1)[0];
       state.actions.push({id:uid(),classId:cl.id,studentId:student.id,term:t,catId:removedId,kind:'bonus',delta:-1,index});
     }else{
-      if(bonusOf(student,t).length){toast('Remove bonus stickers before changing the first 25.');return false}
+      if(bonusOf(student,t).includes(catId)){toast(`Remove extra ${CATS.find(c=>c.id===catId)?.name||'category'} stickers before removing its fifth main sticker.`);return false}
       const n=count(student,t,catId);if(n<=0)return false;
       data[catId]=n-1;
       state.actions.push({id:uid(),classId:cl.id,studentId:student.id,term:t,catId,kind:'core',delta:-1,index:n-1});
@@ -1243,16 +1283,17 @@ const CATS=[
   function openChangeAvatar(studentId){const cl=currentClass(),s=cl?.students.find(x=>x.id===studentId);if(!s)return;const current=Math.trunc(Number(s.avatar)||0);
     showModal(`<h2 id="modalTitle">Choose an animal</h2><p>Select an animal avatar for <strong>${escapeHtml(s.name)}</strong>.</p><div class="avatar-picker-grid">${AVATAR_IMAGES.map((src,i)=>`<button type="button" class="avatar-option ${i===current?'active':''}" data-avatar-index="${i}" aria-label="${AVATAR_NAMES[i]}"><img src="${src}" alt="${AVATAR_NAMES[i]}" /></button>`).join('')}</div>${buttons('Save avatar')}`,
       ()=>{let picked=current;el('modal').querySelectorAll('[data-avatar-index]').forEach(btn=>btn.onclick=()=>{picked=Number(btn.dataset.avatarIndex);el('modal').querySelectorAll('[data-avatar-index]').forEach(x=>x.classList.toggle('active',x===btn));});el('modalSubmit').onclick=()=>{s.avatar=picked;persist();closeModal();render();toast('Animal avatar updated!')}})}
-  function openManage(){const cl=currentClass();if(!cl)return;
-    const students=alphabetiseStudents(cl.students).map(s=>`<div class="manage-student"><span class="manage-avatar"><img src="${avatarUri(s)}" alt="" /></span><span class="manage-name">${escapeHtml(s.name)}</span><button data-rename="${s.id}">Rename</button><button data-delete="${s.id}">Remove</button></div>`).join('');
-    showModal(`<h2 id="modalTitle">Manage Students</h2><p>Rename students or remove records.</p>
+  function openManage(searchQuery=''){const cl=currentClass();if(!cl)return;
+    const students=alphabetiseStudents(cl.students).map(s=>`<div class="manage-student"><span class="manage-avatar"><img src="${avatarUri(s)}" alt="" /></span><span class="manage-name">${escapeHtml(s.name)}</span><button type="button" data-edit-counts="${s.id}" title="Enter stickers already earned">✎ Stickers</button><button type="button" data-rename="${s.id}">Rename</button><button type="button" data-delete="${s.id}">Remove</button></div>`).join('');
+    showModal(`<h2 id="modalTitle">Manage Students</h2><p>Edit student names or enter the stickers they have already earned.</p>
     <input id="manageStudentSearch" class="manage-student-search" type="text" autocomplete="off" placeholder="⌕ Find a student" aria-label="Find a student in Manage Students" />
     <div class="manage-students">${students||'<p>No students yet.</p>'}<p id="manageSearchEmpty" class="manage-search-empty" hidden>No matching students.</p></div><div class="manage-actions"><button id="addFromManage">+ Add Students</button><button id="restoreBtn">⬆ Restore backup</button></div>
     <div class="modal-note">Sticker records are saved on this computer only. Download a backup regularly.</div>${buttons('Close')}`,
     ()=>{
       el('modalSubmit').onclick=closeModal;
-      el('manageStudentSearch').oninput=()=>{
-        const q=studentNameKey(el('manageStudentSearch').value);
+      const search=el('manageStudentSearch');
+      const updateSearch=()=>{
+        const q=studentNameKey(search.value);
         let visible=0;
         el('modal').querySelectorAll('.manage-student').forEach(row=>{
           const matched=studentNameKey(row.querySelector('.manage-name').textContent).includes(q);
@@ -1261,17 +1302,98 @@ const CATS=[
         });
         el('manageSearchEmpty').hidden=visible!==0 || !currentClass()?.students.length;
       };
+      search.oninput=updateSearch;
+      search.value=searchQuery;updateSearch();
+      el('modal').querySelectorAll('[data-edit-counts]').forEach(b=>b.onclick=()=>openStickerCountEditor(b.dataset.editCounts,search.value));
       el('modal').querySelectorAll('[data-rename]').forEach(b=>b.onclick=()=>openRenameStudent(b.dataset.rename));
       el('modal').querySelectorAll('[data-delete]').forEach(b=>b.onclick=()=>openDeleteStudent(b.dataset.delete));
       el('addFromManage').onclick=openAddStudents;el('restoreBtn').onclick=openRestore;
+    });
+  }
+  function openStickerCountEditor(studentId,manageSearch=''){
+    const cl=currentClass(),s=cl?.students.find(x=>x.id===studentId);if(!s)return;
+    // Draft both terms, so changing tabs does not silently discard unsaved numbers.
+    const drafts={};
+    for(const t of [1,2]){
+      const d=s.terms[t]||freshCounts();
+      drafts[t]={main:Object.fromEntries(CATS.map(c=>[c.id,String(count(s,t,c.id))])),
+        extra:Object.fromEntries(CATS.map(c=>[c.id,String(bonusOf(s,t).filter(id=>id===c.id).length)]))};
+    }
+    let activeTerm=state.term;
+    const readNumber=(v,max)=>{const x=String(v).trim();return /^\d+$/.test(x)&&Number(x)<=max?Number(x):null};
+    const draftNumbers=t=>{
+      const d=drafts[t],main={},extra={};
+      for(const c of CATS){
+        main[c.id]=readNumber(d.main[c.id],5);extra[c.id]=readNumber(d.extra[c.id],BONUS_TARGET);
+        if(main[c.id]===null||extra[c.id]===null)return {error:`Enter a whole number from 0 to 5 for main stickers and 0 to 12 for extras in Term ${t}.`};
+        if(extra[c.id]>0&&main[c.id]!==5)return {error:`Term ${t}: ${c.name} needs 5 main stickers before extra stickers can be added.`};
+      }
+      const bonusCount=Object.values(extra).reduce((a,b)=>a+b,0);
+      if(bonusCount>BONUS_TARGET)return {error:`Term ${t}: There are ${bonusCount} extra stickers, but only 12 spaces are available.`};
+      return {main,extra,bonusCount,coreCount:Object.values(main).reduce((a,b)=>a+b,0)};
+    };
+    const collectFields=()=>{
+      el('modal').querySelectorAll('[data-count-core]').forEach(input=>{drafts[activeTerm].main[input.dataset.countCore]=input.value});
+      el('modal').querySelectorAll('[data-count-extra]').forEach(input=>{drafts[activeTerm].extra[input.dataset.countExtra]=input.value});
+    };
+    function updateSummary(){
+      const test=draftNumbers(activeTerm),overview=el('countOverview'),error=el('countError');
+      if(!overview||!error)return;
+      if(test.error){overview.innerHTML='<span>Check the entered numbers</span>';error.textContent=test.error;return}
+      overview.innerHTML=`<span>Main: <b>${test.coreCount}/25</b> · Extra: <b>${test.bonusCount}/12</b></span><strong>${test.coreCount+test.bonusCount}/37</strong>`;
+      error.textContent='';
+    }
+    function drawFields(){
+      el('countRows').innerHTML=`<div class="count-heading"><span>Sticker category</span><span>Main / 5</span><span>Extra / 12</span></div>`+CATS.map(c=>`<div class="count-line"><span class="count-label"><img src="${c.image}" alt="" /><span>${escapeHtml(c.name)}</span></span><input type="number" min="0" max="5" step="1" inputmode="numeric" aria-label="${escapeHtml(c.name)} main stickers" data-count-core="${c.id}" value="${escapeHtml(drafts[activeTerm].main[c.id])}"/><input type="number" min="0" max="12" step="1" inputmode="numeric" aria-label="${escapeHtml(c.name)} extra stickers" data-count-extra="${c.id}" value="${escapeHtml(drafts[activeTerm].extra[c.id])}"/></div>`).join('');
+      el('modal').querySelectorAll('[data-count-core],[data-count-extra]').forEach(input=>input.addEventListener('input',()=>{collectFields();updateSummary()}));
+      el('modal').querySelectorAll('[data-count-term]').forEach(b=>b.classList.toggle('active',Number(b.dataset.countTerm)===activeTerm));
+      updateSummary();
+    }
+    showModal(`<div class="sticker-count-editor">
+      <div class="count-editor-head"><span class="manage-avatar"><img src="${avatarUri(s)}" alt="" /></span><div><h2 id="modalTitle">Sticker counts</h2><p>${escapeHtml(s.name)}</p></div></div>
+      <div class="count-term-tabs" role="group" aria-label="Choose term to edit"><button type="button" data-count-term="1">Term 1</button><button type="button" data-count-term="2">Term 2</button></div>
+      <p class="count-instruction">Enter the <strong>total already earned</strong> in each category (including stickers previously recorded here). These numbers replace the current counts, not add to them.</p>
+      <div id="countRows" class="count-table"></div><div id="countOverview" class="count-overview" aria-live="polite"></div><div id="countError" class="count-error" role="alert"></div>
+      ${buttons('Save sticker counts')}
+    </div>`,()=>{
+      drawFields();
+      el('modal').querySelectorAll('[data-count-term]').forEach(b=>b.onclick=()=>{collectFields();activeTerm=Number(b.dataset.countTerm);drawFields()});
+      el('modal').querySelector('[data-cancel]').onclick=()=>openManage(manageSearch);
+      el('modalSubmit').onclick=()=>{
+        collectFields();
+        const parsed={1:draftNumbers(1),2:draftNumbers(2)};
+        const problem=parsed[1].error||parsed[2].error;
+        if(problem){el('countError').textContent=problem;toast('Please check the sticker counts.');return}
+        const changed=[];
+        for(const t of [1,2]){
+          const d=parsed[t],old=s.terms[t]||freshCounts();
+          const sameMain=CATS.every(c=>count(s,t,c.id)===d.main[c.id]);
+          const sameExtra=CATS.every(c=>bonusOf(s,t).filter(id=>id===c.id).length===d.extra[c.id]);
+          if(sameMain&&sameExtra)continue;
+          const remaining={...d.extra};
+          // Retain existing bonus ordering and replace only the edited quantities.
+          const bonus=bonusOf(s,t).filter(id=>{if(remaining[id]>0){remaining[id]--;return true}return false});
+          for(const c of CATS){while(remaining[c.id]>0){bonus.push(c.id);remaining[c.id]--}}
+          s.terms[t]={...old,...d.main,bonus};
+          changed.push(t);
+        }
+        if(changed.length){
+          // Old undo actions are no longer valid for a manually replaced count.
+          state.actions=state.actions.filter(a=>!(a.classId===cl.id&&a.studentId===studentId&&changed.includes(Number(a.term))));
+          state.activeStudentId=studentId;state.term=activeTerm;
+          persist();render();
+        }
+        openManage(manageSearch);
+        toast(changed.length?`${s.name}'s sticker counts saved!`:'Sticker counts are already up to date.');
+      };
     });
   }
   function openRemoveSticker(catId,index){
     const s=currentStudent(),isBonus=catId==='bonus';if(!s)return;
     const actualId=isBonus?bonusOf(s,state.term)[index]:catId;
     const c=CATS.find(x=>x.id===actualId);if(!c)return;
-    if(!isBonus&&bonusOf(s,state.term).length){
-      toast('Remove bonus stickers first to protect the 25-sticker milestone.');return;
+    if(!isBonus&&bonusOf(s,state.term).includes(catId)){
+      toast(`Remove extra ${c.name} stickers first to keep this category unlocked.`);return;
     }
     showModal(`<h2 id="modalTitle">Remove a sticker?</h2><p>Remove one <strong>${escapeHtml(c.name)}</strong> sticker from <strong>${escapeHtml(s.name)}</strong> in Term ${state.term}? ${isBonus?'This was a bonus sticker.':''}</p>${buttons('Remove one sticker',true)}`,
       ()=>el('modalSubmit').onclick=()=>{if(removeAward(catId,index)){closeModal();toast('One sticker removed. You can undo this change.')}});
