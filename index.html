@@ -938,6 +938,11 @@ body, button, input, select, textarea { font-family:'Comic Relief','Trebuchet MS
 .sticker-count-editor .modal-actions{margin-top:14px}
 @media (max-width:600px){.modal .manage-student{grid-template-columns:36px minmax(60px,1fr) auto;gap:6px}.modal .manage-student [data-rename],.modal .manage-student [data-delete]{font-size:12px;padding:6px 4px}.sticker-count-editor .count-heading,.sticker-count-editor .count-line{grid-template-columns:minmax(0,1fr) 65px 65px;column-gap:6px;padding:8px}.sticker-count-editor .count-label{font-size:14px;gap:4px}.sticker-count-editor .count-label img{width:24px;height:24px;flex-basis:24px}.sticker-count-editor input[type=number]{height:38px;font-size:19px}}
 
+
+/* Manage Students search: empty by default, with a clear icon instead of prefilled copy. */
+.manage-search-container{position:relative;width:100%;}
+.manage-search-container .manage-search-icon{position:absolute;top:50%;left:15px;transform:translateY(-50%);pointer-events:none;font:26px/1 system-ui,sans-serif;opacity:.6;color:currentColor;z-index:1;}
+.modal .manage-search-container .manage-student-search{padding-left:46px;box-sizing:border-box;}
 </style>
 </head>
 <body>
@@ -1286,7 +1291,7 @@ const CATS=[
   function openManage(searchQuery=''){const cl=currentClass();if(!cl)return;
     const students=alphabetiseStudents(cl.students).map(s=>`<div class="manage-student"><span class="manage-avatar"><img src="${avatarUri(s)}" alt="" /></span><span class="manage-name">${escapeHtml(s.name)}</span><button type="button" data-edit-counts="${s.id}" title="Enter stickers already earned">✎ Stickers</button><button type="button" data-rename="${s.id}">Rename</button><button type="button" data-delete="${s.id}">Remove</button></div>`).join('');
     showModal(`<h2 id="modalTitle">Manage Students</h2><p>Edit student names or enter the stickers they have already earned.</p>
-    <input id="manageStudentSearch" class="manage-student-search" type="text" autocomplete="off" placeholder="⌕ Find a student" aria-label="Find a student in Manage Students" />
+    <div class="manage-search-container"><span class="manage-search-icon" aria-hidden="true">⌕</span><input id="manageStudentSearch" class="manage-student-search" type="search" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="" aria-label="Search students" /></div>
     <div class="manage-students">${students||'<p>No students yet.</p>'}<p id="manageSearchEmpty" class="manage-search-empty" hidden>No matching students.</p></div><div class="manage-actions"><button id="addFromManage">+ Add Students</button><button id="restoreBtn">⬆ Restore backup</button></div>
     <div class="modal-note">Sticker records are saved on this computer only. Download a backup regularly.</div>${buttons('Close')}`,
     ()=>{
@@ -1303,7 +1308,7 @@ const CATS=[
         el('manageSearchEmpty').hidden=visible!==0 || !currentClass()?.students.length;
       };
       search.oninput=updateSearch;
-      search.value=searchQuery;updateSearch();
+      search.value='';updateSearch();
       el('modal').querySelectorAll('[data-edit-counts]').forEach(b=>b.onclick=()=>openStickerCountEditor(b.dataset.editCounts,search.value));
       el('modal').querySelectorAll('[data-rename]').forEach(b=>b.onclick=()=>openRenameStudent(b.dataset.rename));
       el('modal').querySelectorAll('[data-delete]').forEach(b=>b.onclick=()=>openDeleteStudent(b.dataset.delete));
